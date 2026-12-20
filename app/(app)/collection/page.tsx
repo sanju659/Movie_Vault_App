@@ -10,6 +10,7 @@ import { listQuerySchema, type ListQuery } from "@/server/validation/library";
 import LibraryCard from "@/components/LibraryCard";
 import type { LibrarySort, LibraryStatus } from "@/lib/library-types";
 import type { MediaType } from "@/lib/media";
+import LibraryCardRemove from "@/components/LibraryCardRemove";
 
 export const metadata = { title: "My Collection" };
 
@@ -290,6 +291,11 @@ export default async function CollectionPage({ searchParams }: Props) {
             {list.items.map((item) => (
               <li key={`${item.mediaType}-${item.tmdbId}`}>
                 <LibraryCard item={item} />
+                <LibraryCardRemove
+                  mediaType={item.mediaType}
+                  tmdbId={item.tmdbId}
+                  title={item.title}
+                />
               </li>
             ))}
           </ul>

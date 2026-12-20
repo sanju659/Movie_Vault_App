@@ -260,7 +260,7 @@ export default function LibraryPanel({
               type="button"
               disabled={pending}
               onClick={() => setConfirming(true)}
-              className="text-sm text-red-400 underline"
+              className="rounded border border-red-600 px-3 py-1.5 text-sm text-red-400 hover:bg-red-950/40 disabled:opacity-60"
             >
               Remove from library
             </button>
