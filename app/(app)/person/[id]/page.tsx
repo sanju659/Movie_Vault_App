@@ -145,7 +145,7 @@ export default async function PersonPage({ params, searchParams }: Props) {
             key={s.key}
             id={s.key}
             aria-labelledby={`${s.key}-heading`}
-            className="mt-8 scroll-mt-4"
+            className="mt-8 scroll-mt-20"
           >
             <h2 id={`${s.key}-heading`} className="text-lg font-semibold">
               {s.title}{" "}

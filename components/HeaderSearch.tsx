@@ -2,13 +2,17 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 
-export default function HeaderSearch() {
+export default function HeaderSearch({
+  className = "w-full sm:w-64",
+}: {
+  className?: string;
+}) {
   const pathname = usePathname();
   const params = useSearchParams();
   const q = pathname === "/search" ? (params.get("q") ?? "") : "";
 
   return (
-    <form action="/search" role="search" className="ml-auto w-full sm:w-64">
+    <form action="/search" role="search" className={className}>
       <input
         key={q} // remounts when the URL query changes, so defaultValue updates
         name="q"
