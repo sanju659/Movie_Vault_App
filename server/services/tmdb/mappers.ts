@@ -29,9 +29,16 @@ export type RawDetails = RawMovie & {
       name: string;
       character?: string | null;
       order?: number;
+      profile_path?: string | null;
     }[];
-    crew?: { id: number; name: string; job?: string }[];
+    crew?: {
+      id: number;
+      name: string;
+      job?: string;
+      profile_path?: string | null;
+    }[];
   };
+  recommendations?: RawList;
 };
 
 export type RawList = {
@@ -51,16 +58,40 @@ export function mapSummary(r: RawMovie): MovieSummary {
   };
 }
 
+// Bump this whenever the shape stored in the TMDB cache changes
+export const DETAILS_VERSION = 2;
+
+const RECOMMENDATION_LIMIT = 20;
+
+function pickRecommendations<T extends { id: number; adult?: boolean }>(
+  list: T[] | undefined,
+  map: (r: T) => MovieSummary,
+): MovieSummary[] {
+  return (list ?? [])
+    .filter((m) => !m.adult)
+    .slice(0, RECOMMENDATION_LIMIT)
+    .map((m) => map(m));
+}
+
 export function mapDetails(r: RawDetails): MovieDetails {
   const cast = [...(r.credits?.cast ?? [])]
     .sort((a, b) => (a.order ?? 999) - (b.order ?? 999))
     .slice(0, 15)
-    .map((c) => ({ id: c.id, name: c.name, character: c.character || null }));
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      profilePath: c.profile_path ?? null,
+      character: c.character || null,
+    }));
 
   const seen = new Set<number>();
   const directors = (r.credits?.crew ?? [])
     .filter((c) => c.job === "Director" && !seen.has(c.id) && seen.add(c.id))
-    .map((c) => ({ id: c.id, name: c.name }));
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      profilePath: c.profile_path ?? null,
+    }));
 
   const voteCount = r.vote_count ?? 0;
   return {
@@ -75,6 +106,11 @@ export function mapDetails(r: RawDetails): MovieDetails {
     voteCount,
     directors,
     cast,
+    recommendations: pickRecommendations(
+      r.recommendations?.results,
+      mapSummary,
+    ),
+    detailsVersion: DETAILS_VERSION,
   };
 }
 
@@ -196,15 +232,17 @@ export type RawTvDetails = RawTv & {
   vote_count?: number;
   number_of_seasons?: number;
   number_of_episodes?: number;
-  created_by?: { id: number; name: string }[];
+  created_by?: { id: number; name: string; profile_path?: string | null }[];
   aggregate_credits?: {
     cast?: {
       id: number;
       name: string;
       order?: number;
+      profile_path?: string | null;
       roles?: { character?: string | null }[];
     }[];
   };
+  recommendations?: RawTvList;
 };
 
 // Takes one argument on purpose, so it is safe to pass straight to .map()
@@ -225,6 +263,7 @@ export function mapTvDetails(r: RawTvDetails): MovieDetails {
     .map((c) => ({
       id: c.id,
       name: c.name,
+      profilePath: c.profile_path ?? null,
       character: c.roles?.[0]?.character || null,
     }));
 
@@ -243,9 +282,18 @@ export function mapTvDetails(r: RawTvDetails): MovieDetails {
     voteAverage: voteCount > 0 && r.vote_average ? r.vote_average : null,
     voteCount,
     directors: [],
-    creators: (r.created_by ?? []).map((c) => ({ id: c.id, name: c.name })),
+    creators: (r.created_by ?? []).map((c) => ({
+      id: c.id,
+      name: c.name,
+      profilePath: c.profile_path ?? null,
+    })),
     numberOfSeasons: r.number_of_seasons ?? null,
     numberOfEpisodes: r.number_of_episodes ?? null,
     cast,
+    recommendations: pickRecommendations(
+      r.recommendations?.results,
+      mapTvSummary,
+    ),
+    detailsVersion: DETAILS_VERSION,
   };
 }

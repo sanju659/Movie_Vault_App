@@ -6,11 +6,13 @@ export default function PersonPhoto({
   name,
   size = "w185",
   priority = false,
+  sizes = "(min-width: 1024px) 16vw, (min-width: 640px) 25vw, 45vw",
 }: {
   path: string | null;
   name: string;
   size?: ImageSize;
   priority?: boolean;
+  sizes?: string;
 }) {
   const src = imageUrl(path, size);
   const initials = name
@@ -26,7 +28,7 @@ export default function PersonPhoto({
           src={src}
           alt={`Photo of ${name}`}
           fill
-          sizes="(min-width: 1024px) 16vw, (min-width: 640px) 25vw, 45vw"
+          sizes={sizes}
           className="object-cover"
           priority={priority}
         />

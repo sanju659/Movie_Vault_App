@@ -15,22 +15,36 @@ export type SearchResult = {
   totalResults: number;
 };
 
+export type CreditPerson = {
+  id: number;
+  name: string;
+  profilePath?: string | null; // optional: entries cached before photos were added lack it
+};
+
 export type MovieDetails = MovieSummary & {
   originalTitle: string;
   overview: string | null;
   tagline: string | null;
   backdropPath: string | null;
-  runtimeMinutes: number | null; // always null for series: they have no single runtime
+  runtimeMinutes: number | null;
   genres: { id: number; name: string }[];
-  voteAverage: number | null; // TMDB community rating, not the user's
+  voteAverage: number | null;
   voteCount: number;
-  directors: { id: number; name: string }[];
-  cast: { id: number; name: string; character: string | null }[];
+
+  directors: CreditPerson[];
+  cast: (CreditPerson & { character: string | null })[];
+
   // Series only. Optional so older cached movie data still type-checks.
   episodeRuntimeMinutes?: number | null;
   numberOfSeasons?: number | null;
   numberOfEpisodes?: number | null;
-  creators?: { id: number; name: string }[];
+  creators?: CreditPerson[];
+
+  // TMDB recommendations
+  recommendations?: MovieSummary[];
+
+  // Bumped when the cached shape changes
+  detailsVersion?: number;
 };
 
 export type PersonSummary = {

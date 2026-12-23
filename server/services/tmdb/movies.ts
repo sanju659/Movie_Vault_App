@@ -13,6 +13,7 @@ import type { MediaType } from "@/lib/media";
 import type { DiscoverSort } from "@/lib/search";
 import { TmdbError, tmdbFetch } from "./client";
 import {
+  DETAILS_VERSION,
   mapDetails,
   mapPersonDetails,
   mapPersonSummary,
@@ -185,7 +186,7 @@ export async function getPerson(id: number): Promise<PersonDetails> {
   return mapPersonDetails(raw);
 }
 
-/** Details + credits for a movie or a series, through the shared Mongo cache. */
+/** Details + credits + recommendations for a movie or a series, through the shared Mongo cache. */
 export async function getMediaDetails(
   mediaType: MediaType,
   tmdbId: number,
@@ -196,7 +197,15 @@ export async function getMediaDetails(
   // Entries cached before TV support have no mediaType field, so always set it
   const fromCache = () => ({ ...(cached!.data as MovieDetails), mediaType });
 
-  if (cached && Date.now() - new Date(cached.fetchedAt).getTime() < maxAgeMs) {
+  // Entries from before photos and recommendations existed count as stale
+  const cachedVersion =
+    (cached?.data as MovieDetails | undefined)?.detailsVersion ?? 0;
+
+  if (
+    cached &&
+    cachedVersion >= DETAILS_VERSION &&
+    Date.now() - new Date(cached.fetchedAt).getTime() < maxAgeMs
+  ) {
     return fromCache();
   }
 
@@ -205,13 +214,13 @@ export async function getMediaDetails(
       mediaType === "tv"
         ? mapTvDetails(
             await tmdbFetch<RawTvDetails>(`/tv/${tmdbId}`, {
-              append_to_response: "aggregate_credits",
+              append_to_response: "aggregate_credits,recommendations",
               language: "en-US",
             }),
           )
         : mapDetails(
             await tmdbFetch<RawDetails>(`/movie/${tmdbId}`, {
-              append_to_response: "credits",
+              append_to_response: "credits,recommendations",
               language: "en-US",
             }),
           );

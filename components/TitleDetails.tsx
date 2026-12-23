@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUserOrRedirect } from "@/server/auth/session";
 import { getMediaDetails } from "@/server/services/tmdb/movies";
@@ -10,6 +9,8 @@ import MoviePoster from "@/components/MoviePoster";
 import ErrorState from "@/components/ErrorState";
 import LibraryPanel from "@/components/LibraryPanel";
 import ViewingHistory from "@/components/ViewingHistory";
+import PeopleRow from "@/components/PeopleRow";
+import MovieRow from "@/components/MovieRow";
 import { formatRuntime, imageUrl, releaseYear } from "@/lib/tmdb";
 import { todayIn } from "@/lib/dates";
 import type { MediaType } from "@/lib/media";
@@ -67,6 +68,13 @@ export default async function TitleDetails({
   ].filter(Boolean);
 
   const makers = isTv ? (movie.creators ?? []) : movie.directors;
+  const cast = movie.cast.map((c) => ({
+    id: c.id,
+    name: c.name,
+    profilePath: c.profilePath,
+    subtitle: c.character,
+  }));
+  const recommendations = movie.recommendations ?? [];
 
   return (
     <article>
@@ -81,7 +89,7 @@ export default async function TitleDetails({
             className="object-cover opacity-40"
           />
         )}
-        <div className="absolute inset-0 bg-linear-to-t from-neutral-950 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 to-transparent" />
       </div>
 
       <div className="relative z-10 -mt-24 grid gap-6 sm:grid-cols-[200px_1fr]">
@@ -120,25 +128,6 @@ export default async function TitleDetails({
             {movie.overview ?? "No overview available."}
           </p>
 
-          {makers.length > 0 && (
-            <p className="mt-4 text-sm">
-              <span className="text-neutral-400">
-                {isTv ? "Created by: " : "Directed by: "}
-              </span>
-              {makers.map((d, i) => (
-                <span key={d.id}>
-                  {i > 0 && ", "}
-                  <Link
-                    href={`/person/${d.id}`}
-                    className="underline hover:text-amber-500"
-                  >
-                    {d.name}
-                  </Link>
-                </span>
-              ))}
-            </p>
-          )}
-
           <LibraryPanel
             mediaType={mediaType}
             tmdbId={tmdbId}
@@ -152,33 +141,24 @@ export default async function TitleDetails({
             events={events}
             today={today}
           />
-
-          {movie.cast.length > 0 && (
-            <section aria-labelledby="cast" className="mt-8">
-              <h2 id="cast" className="text-lg font-semibold">
-                Cast
-              </h2>
-              <ul className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                {movie.cast.map((c) => (
-                  <li key={c.id}>
-                    <Link
-                      href={`/person/${c.id}`}
-                      className="underline hover:text-amber-500"
-                    >
-                      {c.name}
-                    </Link>
-                    {c.character && (
-                      <span className="text-neutral-400">
-                        {" "}
-                        as {c.character}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
+      </div>
+
+      <div className="mt-10">
+        {makers.length > 0 && (
+          <PeopleRow
+            id="makers"
+            title={isTv ? "Created by" : "Directed by"}
+            people={makers}
+          />
+        )}
+        {cast.length > 0 && <PeopleRow id="cast" title="Cast" people={cast} />}
+        {recommendations.length > 0 && (
+          <MovieRow
+            title="People who liked this also watched"
+            movies={recommendations}
+          />
+        )}
       </div>
     </article>
   );
