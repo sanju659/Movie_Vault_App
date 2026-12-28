@@ -39,6 +39,10 @@ export function PATCH(req: NextRequest) {
       {
         $set: { passwordHash: await hashPassword(newPassword) },
         $inc: { tokenVersion: 1 },
+        $unset: {
+          passwordResetTokenHash: 1,
+          passwordResetExpiresAt: 1,
+        },
       },
       { new: true },
     );

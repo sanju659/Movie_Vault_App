@@ -1,6 +1,8 @@
 import "server-only";
 import { z } from "zod";
 
+const blankToUndefined = (v: unknown) => (v === "" ? undefined : v);
+
 const schema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -21,6 +23,13 @@ const schema = z.object({
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
   AUTH_THROTTLE_LIMIT: z.coerce.number().int().positive().default(5),
   THROTTLE_WINDOW_SECONDS: z.coerce.number().int().positive().default(60),
+  APP_URL: z.preprocess(blankToUndefined, z.url().optional()),
+  SMTP_HOST: z.string().default("smtp.gmail.com"),
+  SMTP_PORT: z.coerce.number().int().positive().default(465),
+  SMTP_USER: z.preprocess(blankToUndefined, z.string().min(3).optional()),
+  SMTP_PASSWORD: z.preprocess(blankToUndefined, z.string().min(8).optional()),
+  EMAIL_FROM: z.preprocess(blankToUndefined, z.string().min(3).optional()),
+  PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(30),
 });
 
 export type Env = z.infer<typeof schema>;

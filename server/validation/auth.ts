@@ -45,3 +45,19 @@ export const deleteAccountSchema = z.object({
 export const updateProfileSchema = z.object({
   timezone: timezoneSchema,
 });
+
+export const forgotPasswordSchema = z.object({ email });
+
+export const resetPasswordSchema = z
+  .object({
+    token: z
+      .string()
+      .min(20, "This reset link is invalid or has expired.")
+      .max(200, "This reset link is invalid or has expired."),
+    newPassword: z.string().min(10, "Use at least 10 characters").max(128),
+    confirmPassword: z.string().max(128),
+  })
+  .refine((d) => d.newPassword === d.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "Passwords do not match",
+  });

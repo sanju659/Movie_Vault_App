@@ -67,6 +67,11 @@ export default function LoginForm() {
           />{" "}
           Show password
         </label>
+        <p className="text-sm">
+          <Link href="/forgot-password" className="underline">
+            Forgot password?
+          </Link>
+        </p>
         {message && (
           <p role="alert" className="text-sm text-red-400">
             {message}

@@ -19,6 +19,14 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true, select: false },
     timezone: { type: String, required: true, default: "UTC" },
     tokenVersion: { type: Number, required: true, default: 0 },
+    // Password reset: only a SHA-256 hash of the emailed token is ever stored
+    passwordResetTokenHash: {
+      type: String,
+      select: false,
+      index: true,
+      sparse: true,
+    },
+    passwordResetExpiresAt: { type: Date, select: false },
   },
   { timestamps: true },
 );

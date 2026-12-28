@@ -38,6 +38,10 @@ export default function PrivacyPage() {
           People you save: the name, photo and department of actors, directors
           and others you choose to follow.
         </li>
+        <li>
+          Password reset: when you request a reset, a one-time token (stored
+          only as a hash) and its expiry, until it is used or expires.
+        </li>
       </ul>
       <p>
         We do not use advertising or analytics trackers, and we do not sell your
@@ -62,6 +66,10 @@ export default function PrivacyPage() {
       <p>
         Your data is stored in a MongoDB Atlas database and served by [YOUR
         HOSTING PROVIDER]. These providers process data only to run the service.
+      </p>
+      <p>
+        Emails (such as password resets) are sent through [YOUR EMAIL PROVIDER],
+        which receives your email address and the message.
       </p>
 
       <h2>Your choices</h2>
