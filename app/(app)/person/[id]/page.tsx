@@ -2,10 +2,13 @@ import { notFound } from "next/navigation";
 import { requireUserOrRedirect } from "@/server/auth/session";
 import { getPerson } from "@/server/services/tmdb/movies";
 import { TmdbError } from "@/server/services/tmdb/client";
+import { getLibraryStatuses } from "@/server/services/library";
+import { isPersonSaved } from "@/server/services/people";
 import PersonPhoto from "@/components/PersonPhoto";
 import MovieGrid from "@/components/MovieGrid";
 import ErrorState from "@/components/ErrorState";
 import PageNumbers from "@/components/PageNumbers";
+import SavePersonButton from "@/components/SavePersonButton";
 import { formatWatchedOn } from "@/lib/dates";
 import type { MovieSummary, PersonDetails } from "@/lib/movie-types";
 
@@ -45,9 +48,10 @@ function href(id: string, pages: Pages, hash: string) {
 }
 
 const totalPagesOf = (n: number) => Math.max(1, Math.ceil(n / PAGE_SIZE));
+const keyOf = (m: MovieSummary) => `${m.mediaType}:${m.tmdbId}`;
 
 export default async function PersonPage({ params, searchParams }: Props) {
-  await requireUserOrRedirect();
+  const user = await requireUserOrRedirect();
   const { id } = await params;
   if (!/^\d{1,9}$/.test(id) || Number(id) < 1) notFound();
 
@@ -80,6 +84,22 @@ export default async function PersonPage({ params, searchParams }: Props) {
     ? [...acting, ...making]
     : [...making, ...acting];
 
+  // Library state for every credit, and whether this person is saved
+  const allTitles = sections.flatMap((s) => s.all);
+  const [statuses, saved] = await Promise.all([
+    getLibraryStatuses(user.id, allTitles),
+    isPersonSaved(user.id, person.id),
+  ]);
+
+  // "Seen" = marked Watched in your library. Each title counts once, even if the
+  // person both acted in and directed it.
+  const uniqueKeys = new Set(allTitles.map(keyOf));
+  const seenTotal = [...uniqueKeys].filter(
+    (k) => statuses[k] === "watched",
+  ).length;
+  const seenIn = (list: MovieSummary[]) =>
+    list.filter((m) => statuses[keyOf(m)] === "watched").length;
+
   // Clamp each page to what exists (a stale link past the last page shows the last page)
   const current = Object.fromEntries(
     sections.map((s) => [
@@ -111,10 +131,30 @@ export default async function PersonPage({ params, searchParams }: Props) {
           />
         </div>
         <div>
-          <h1 className="text-3xl font-semibold">{person.name}</h1>
+          <div className="flex flex-wrap items-start gap-3">
+            <h1 className="text-3xl font-semibold">{person.name}</h1>
+            <SavePersonButton
+              personId={person.id}
+              name={person.name}
+              saved={saved}
+            />
+          </div>
           {facts.length > 0 && (
             <p className="mt-1 text-sm text-neutral-300">{facts.join(" · ")}</p>
           )}
+
+          {uniqueKeys.size > 0 && (
+            <p className="mt-3 text-sm">
+              <span className="font-medium text-amber-400">
+                You’ve seen {seenTotal} of {uniqueKeys.size}
+              </span>{" "}
+              <span className="text-neutral-400">
+                titles ({Math.round((seenTotal / uniqueKeys.size) * 100)}%).
+                Counts titles marked Watched in your library.
+              </span>
+            </p>
+          )}
+
           {person.biography && (
             <details className="mt-4 text-sm text-neutral-300">
               <summary className="cursor-pointer text-neutral-100">
@@ -150,6 +190,9 @@ export default async function PersonPage({ params, searchParams }: Props) {
             <h2 id={`${s.key}-heading`} className="text-lg font-semibold">
               {s.title}{" "}
               <span className="text-neutral-400">({s.all.length})</span>
+              <span className="ml-2 text-sm font-normal text-neutral-400">
+                you’ve seen {seenIn(s.all)}
+              </span>
             </h2>
             {totalPages > 1 && (
               <p className="mb-3 text-sm text-neutral-400">
@@ -157,7 +200,7 @@ export default async function PersonPage({ params, searchParams }: Props) {
               </p>
             )}
             <div className={totalPages > 1 ? "" : "mt-3"}>
-              <MovieGrid movies={slice} />
+              <MovieGrid movies={slice} statuses={statuses} />
             </div>
 
             <PageNumbers

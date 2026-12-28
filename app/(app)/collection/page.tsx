@@ -11,6 +11,8 @@ import LibraryCard from "@/components/LibraryCard";
 import type { LibrarySort, LibraryStatus } from "@/lib/library-types";
 import type { MediaType } from "@/lib/media";
 import LibraryCardRemove from "@/components/LibraryCardRemove";
+import CollectionSwitch from "@/components/CollectionSwitch";
+import { countSaved } from "@/server/services/people";
 
 export const metadata = { title: "My Collection" };
 
@@ -67,10 +69,11 @@ export default async function CollectionPage({ searchParams }: Props) {
   const user = await requireUserOrRedirect();
   const query = listQuerySchema.parse(await searchParams);
 
-  const [list, counts, options] = await Promise.all([
+  const [list, counts, options, peopleCount] = await Promise.all([
     listLibrary(user.id, query),
     getCounts(user.id),
     getFilterOptions(user.id, query.media),
+    countSaved(user.id),
   ]);
 
   // Hand-edited or stale link pointing past the last page
@@ -112,6 +115,12 @@ export default async function CollectionPage({ searchParams }: Props) {
   return (
     <div>
       <h1 className="mb-4 text-2xl font-semibold">My Collection</h1>
+
+      <CollectionSwitch
+        current="titles"
+        titleCount={counts.total}
+        peopleCount={peopleCount}
+      />
 
       <nav aria-label="Collection filter" className="mb-4 flex flex-wrap gap-2">
         {TABS.map((t) => {

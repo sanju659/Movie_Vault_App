@@ -5,6 +5,7 @@ import { User } from "@/server/models/User";
 import { LibraryItem, type LibraryItemDoc } from "@/server/models/LibraryItem";
 import { WatchEvent, type WatchEventLean } from "@/server/models/WatchEvent";
 import { AppError } from "@/server/errors";
+import { SavedPerson, type SavedPersonDoc } from "@/server/models/SavedPerson";
 
 const oid = (id: string) => new Types.ObjectId(id);
 
@@ -17,12 +18,13 @@ export async function exportUserData(userId: string) {
   await connectDb();
   const filter = { userId: oid(userId) };
 
-  const [user, library, events] = await Promise.all([
+  const [user, library, events, saved] = await Promise.all([
     User.findById(userId).lean(),
     LibraryItem.find(filter).sort({ addedAt: 1 }).lean<LibraryItemDoc[]>(),
     WatchEvent.find(filter)
       .sort({ watchedOn: 1, createdAt: 1 })
       .lean<WatchEventLean[]>(),
+    SavedPerson.find(filter).sort({ savedAt: 1 }).lean<SavedPersonDoc[]>(),
   ]);
   if (!user) throw new AppError(404, "USER_NOT_FOUND", "Account not found.");
 
@@ -63,6 +65,12 @@ export async function exportUserData(userId: string) {
       createdAt: new Date(e.createdAt).toISOString(),
       updatedAt: new Date(e.updatedAt).toISOString(),
     })),
+    savedPeople: saved.map((p) => ({
+      personId: p.personId,
+      name: p.name,
+      department: p.department,
+      savedAt: new Date(p.savedAt).toISOString(),
+    })),
   };
 }
 
@@ -78,6 +86,7 @@ export async function deleteAccount(userId: string) {
   await Promise.all([
     WatchEvent.deleteMany(filter),
     LibraryItem.deleteMany(filter),
+    SavedPerson.deleteMany(filter),
   ]);
   await User.deleteOne({ _id: oid(userId) });
 }

@@ -310,3 +310,30 @@ export async function getFilterOptions(
 
   return { years, genres };
 }
+
+/** Library status for many titles at once, keyed "movie:123" / "tv:456". Missing = not in library. */
+export async function getLibraryStatuses(
+  userId: string,
+  titles: { mediaType: MediaType; tmdbId: number }[],
+): Promise<Record<string, LibraryStatus>> {
+  if (titles.length === 0) return {};
+  await connectDb();
+
+  const idsFor = (type: MediaType) => [
+    ...new Set(titles.filter((t) => t.mediaType === type).map((t) => t.tmdbId)),
+  ];
+  const movieIds = idsFor("movie");
+  const tvIds = idsFor("tv");
+  const or: Record<string, unknown>[] = [];
+  if (movieIds.length)
+    or.push({ mediaType: "movie", tmdbId: { $in: movieIds } });
+  if (tvIds.length) or.push({ mediaType: "tv", tmdbId: { $in: tvIds } });
+
+  const docs = await LibraryItem.find({ userId: oid(userId), $or: or })
+    .select("mediaType tmdbId status")
+    .lean<Pick<LibraryItemDoc, "mediaType" | "tmdbId" | "status">[]>();
+
+  return Object.fromEntries(
+    docs.map((d) => [`${d.mediaType}:${d.tmdbId}`, d.status]),
+  );
+}

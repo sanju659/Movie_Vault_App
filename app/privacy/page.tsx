@@ -34,6 +34,10 @@ export default function PrivacyPage() {
           used to block abuse. They are deleted automatically within about an
           hour.
         </li>
+        <li>
+          People you save: the name, photo and department of actors, directors
+          and others you choose to follow.
+        </li>
       </ul>
       <p>
         We do not use advertising or analytics trackers, and we do not sell your
