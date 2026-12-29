@@ -1,4 +1,7 @@
-# 🎬 WatchVault
+<h1 align="center">
+  <img src="./public/film.jpg" width="40" />
+  WatchVault
+</h1>
 
 **Your personal cinema diary.** Discover movies and TV series, build your own collection, record every viewing, and follow the actors and directors you love.
 
